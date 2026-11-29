@@ -1,3 +1,17 @@
 [
-  { "name": "app.emitemail.com", "url": "https://app.emitemail.com/", "expect": "up" }
+  {
+    "name": "app.emitemail.com",
+    "url": "https://app.emitemail.com/",
+    "expect": "up"
+  },
+  {
+    "name": "ns1.xenkloud.com",
+    "server": "66.70.188.76",
+    "domain": "xenkloud.com"
+  },
+  {
+    "name": "ns2.xenkloud.com",
+    "server": "104.193.175.180",
+    "domain": "xenkloud.com"
+  }
 ]
