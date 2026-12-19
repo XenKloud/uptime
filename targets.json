@@ -50,6 +50,16 @@
     "expect": "up"
   },
   {
+    "name": "www.goldenaurawellnessandspa.com",
+    "url": "https://www.goldenaurawellnessandspa.com/",
+    "expect": "up"
+  },
+  {
+    "name": "goldenaurawellnessandspa.com",
+    "url": "https://goldenaurawellnessandspa.com/",
+    "expect": "up"
+  },
+  {
     "name": "www.xenkloud.com",
     "url": "https://www.xenkloud.com/",
     "expect": "up"
@@ -75,6 +85,46 @@
     "expect": "up"
   },
   {
+    "name": "senseoftouch.hostbuddy.ca",
+    "url": "https://senseoftouch.hostbuddy.ca/",
+    "expect": "up"
+  },
+  {
+    "name": "databases.api.xenkloud.com",
+    "url": "https://databases.api.xenkloud.com/",
+    "expect": "up"
+  },
+  {
+    "name": "databases api health",
+    "url": "https://databases.api.xenkloud.com/healthz",
+    "expect": "healthy"
+  },
+  {
+    "name": "docs.xenkloud.com",
+    "url": "https://docs.xenkloud.com/",
+    "expect": "up"
+  },
+  {
+    "name": "monitor.api.xenkloud.com",
+    "url": "https://monitor.api.xenkloud.com/",
+    "expect": "up"
+  },
+  {
+    "name": "monitor api health",
+    "url": "https://monitor.api.xenkloud.com/healthz",
+    "expect": "healthy"
+  },
+  {
+    "name": "mcp.xenkloud.com",
+    "url": "https://mcp.xenkloud.com/",
+    "expect": "up"
+  },
+  {
+    "name": "mcp api health",
+    "url": "https://mcp.xenkloud.com/healthz",
+    "expect": "healthy"
+  },
+  {
     "name": "api.xenkloud.com",
     "url": "https://api.xenkloud.com/",
     "expect": "up"
@@ -82,11 +132,6 @@
   {
     "name": "xksites.ca",
     "url": "https://xksites.ca/",
-    "expect": "up"
-  },
-  {
-    "name": "www.xksites.ca",
-    "url": "https://www.xksites.ca/",
     "expect": "up"
   },
   {
