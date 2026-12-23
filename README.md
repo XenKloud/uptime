@@ -32,10 +32,11 @@ GitHub Pages, only when something changed. It runs outside our servers, so it st
 
 People subscribe on the status page; the Monitor service keeps the list (double opt-in, consent recorded,
 one-click unsubscribe). After each check, `notify.mjs` emails them what changed since the page was last
-published, through Amazon SES from here, so the emails go out even when our servers are down. An encrypted
-copy of the list sits in the Actions cache for when the Monitor service can't be reached.
+published, through our Email Service. If that can't be reached either, the email goes on the next run, and
+the RSS feed has it meanwhile. An encrypted copy of the list sits in the Actions cache for when the Monitor
+service can't be reached.
 
-- Off until `vars.AWS_SES_ROLE` is set; the form shows once `components.json` has `"email_updates": true`.
-- Settings: `vars.AWS_SES_ROLE`, `vars.AWS_SES_REGION`, `secrets.STATUS_EXPORT_TOKEN` (the same as the
-  Monitor service's), `secrets.STATUS_LIST_KEY` (64 hex characters).
+- Secrets: `STATUS_EXPORT_TOKEN` (the same as the Monitor service's), `STATUS_LIST_KEY` (64 hex characters),
+  `STATUS_EMAIL_KEY` (an Email Service key allowed to send from status@xenkloud.com). Nothing is sent until
+  all three are set; the form shows once `components.json` has `"email_updates": true`.
 - Tests: `node --test test/notify.test.mjs`

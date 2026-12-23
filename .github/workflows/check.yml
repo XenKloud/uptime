@@ -11,7 +11,6 @@ on:
 permissions:
   contents: read
   issues: write
-  id-token: write
 concurrency:
   group: check
   cancel-in-progress: false
@@ -33,29 +32,21 @@ jobs:
         run: node status.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Email updates (notify.mjs): sent from here, through Amazon SES, so they go out when our servers are down.
-      - if: vars.AWS_SES_ROLE != ''
-        id: list
-        uses: actions/cache/restore@v4
+      # Email updates (notify.mjs), through our Email Service. Nothing happens until its secrets are set.
+      - uses: actions/cache/restore@v4
         with:
           path: .subscribers.enc
           key: subscribers-${{ github.run_id }}
           restore-keys: subscribers-
-      - if: vars.AWS_SES_ROLE != ''
-        continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_SES_ROLE }}
-          aws-region: ${{ vars.AWS_SES_REGION }}
       # A failed email never holds back the page.
-      - if: vars.AWS_SES_ROLE != ''
-        continue-on-error: true
+      - continue-on-error: true
         run: node notify.mjs
         env:
           STATUS_SUBSCRIBERS_URL: https://monitor.api.xenkloud.com/monitor/v1/status-updates/subscribers
           STATUS_EXPORT_TOKEN: ${{ secrets.STATUS_EXPORT_TOKEN }}
           STATUS_LIST_KEY: ${{ secrets.STATUS_LIST_KEY }}
-      - if: vars.AWS_SES_ROLE != '' && hashFiles('.subscribers.enc') != ''
+          STATUS_EMAIL_KEY: ${{ secrets.STATUS_EMAIL_KEY }}
+      - if: hashFiles('.subscribers.enc') != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:

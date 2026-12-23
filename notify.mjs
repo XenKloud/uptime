@@ -1,16 +1,13 @@
 // Emails status.xenkloud.com's subscribers about what changed since the page was last published: a service
-// going down or coming back, and our incident notes. Runs here, outside our servers, and sends through Amazon
-// SES, so the emails still go out when our servers are down (the way hosted status pages work).
+// going down or coming back, and our incident notes. Runs here, outside our servers, and sends through our
+// Email Service; if that's down too, the email waits for the next run, and RSS has it meanwhile.
 // The list of confirmed subscribers comes from the Monitor service; an encrypted copy of the last one is kept
 // in the Actions cache for when it can't be reached. Several changes at once make one email, not one each.
 //   STATUS_SUBSCRIBERS_URL, STATUS_EXPORT_TOKEN   where the list comes from, and the token for it
 //   STATUS_LIST_KEY                                64 hex characters: the copy's encryption key
-//   STATUS_FROM                                     the sender, on a domain SES has verified
-// AWS credentials come from the workflow (OpenID Connect; no stored keys).
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { execFile } from "node:child_process";
+//   STATUS_EMAIL_KEY                               an Email Service key allowed to send from STATUS_FROM
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { promisify } from "node:util";
 
 const STATUS = process.env.STATUS_URL ?? "https://status.xenkloud.com";
 const LIST_FILE = ".subscribers.enc";
@@ -197,24 +194,20 @@ async function subscribers(env) {
 
 // ---------- Sending ----------
 
-/** Through Amazon SES (sesv2), with the headers mail apps use for their own unsubscribe button. */
-export function sesSender(run = promisify(execFile)) {
+/** Through our Email Service. The idempotency key is the email itself, so a run that's repeated (a check that
+ *  ran again before the page was published) doesn't send anyone the same email twice. */
+export function emailServiceSender(key, url = "https://app.emitemail.com/api/v1/emails", post = fetch) {
   return async (from, m) => {
-    const input = {
-      FromEmailAddress: from,
-      Destination: { ToAddresses: [m.to] },
-      Content: {
-        Simple: {
-          Subject: { Data: m.subject, Charset: "UTF-8" },
-          Body: { Text: { Data: m.text, Charset: "UTF-8" }, Html: { Data: m.html, Charset: "UTF-8" } },
-          Headers: [
-            { Name: "List-Unsubscribe", Value: `<${m.unsubscribeUrl}>` },
-            { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
-          ],
-        },
-      },
-    };
-    await run("aws", ["sesv2", "send-email", "--cli-input-json", JSON.stringify(input)]);
+    const idem = createHash("sha256").update(`${m.to}\n${m.subject}\n${m.text}`).digest("hex").slice(0, 40);
+    const res = await post(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "idempotency-key": `status-${idem}` },
+      body: JSON.stringify({ from, to: m.to, subject: m.subject, text: m.text, html: m.html }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status === 202 || res.status === 409) return;
+    const body = await res.json().catch(() => ({}));
+    throw new Error(`Email Service answered ${res.status} ${body.error ?? ""}`.trim());
   };
 }
 
@@ -241,7 +234,7 @@ export async function sendAll(composed, list, send, from) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const env = process.env;
-  if (!env.STATUS_SUBSCRIBERS_URL || !env.STATUS_EXPORT_TOKEN || !/^[0-9a-f]{64}$/i.test(env.STATUS_LIST_KEY ?? "")) {
+  if (!env.STATUS_SUBSCRIBERS_URL || !env.STATUS_EXPORT_TOKEN || !env.STATUS_EMAIL_KEY || !/^[0-9a-f]{64}$/i.test(env.STATUS_LIST_KEY ?? "")) {
     console.log("email updates aren't set up: nothing to send");
     process.exit(0);
   }
@@ -255,6 +248,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`nothing new to email (${list.subscribers.length} subscribers)`);
     process.exit(0);
   }
-  const { sent, failed } = await sendAll(composed, list, sesSender(), env.STATUS_FROM ?? "Xenkloud Status <status@xenkloud.com>");
+  const { sent, failed } = await sendAll(composed, list, emailServiceSender(env.STATUS_EMAIL_KEY), env.STATUS_FROM ?? "Xenkloud Status <status@xenkloud.com>");
   console.log(`"${composed.subject}": sent to ${sent}, failed for ${failed}`);
 }

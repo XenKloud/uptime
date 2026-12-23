@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { changes, compose, forSubscriber, open, seal, sendAll, sesSender, when } from "../notify.mjs";
+import { changes, compose, emailServiceSender, forSubscriber, open, seal, sendAll, when } from "../notify.mjs";
 
 const comp = (name, status) => ({ name, about: name, status, uptime: 100, days: [] });
 const page = (o = {}) => ({ region: "Canada", since: "2026-11-26", components: [comp("Sites", "up"), comp("Databases", "up"), comp("Console", "up")], outages: [], incidents: [], ...o });
@@ -45,20 +45,25 @@ test("incident notes: new, an update, and resolved, each in its own words", () =
   assert.deepEqual([r.subject, r.mail.tone], ["Resolved: Slow deploys", "ok"]);
 });
 
-test("each subscriber gets their own unsubscribe link, in the email and in the headers mail apps use", async () => {
+test("each subscriber gets their own unsubscribe link, and a repeated run doesn't send the same email twice", async () => {
   const c = compose(changes(page(), page({ components: [comp("Sites", "down"), comp("Databases", "up"), comp("Console", "up")] })));
   const m = forSubscriber(c, list.subscribers[0], list.unsubscribe_url);
   assert.equal(m.unsubscribeUrl, `${list.unsubscribe_url}?token=t1`);
   assert.ok(m.html.includes(`${list.unsubscribe_url}?token=t1`) && m.text.includes(`Unsubscribe: ${list.unsubscribe_url}?token=t1`));
   assert.match(m.html, /subscribed to email updates at status\.xenkloud\.com/);
-  let args;
-  await sesSender(async (_cmd, a) => void (args = a))("Xenkloud Status <status@xenkloud.com>", m);
-  const input = JSON.parse(args[3]);
-  assert.deepEqual(input.Destination.ToAddresses, ["ada@example.com"]);
-  assert.deepEqual(input.Content.Simple.Headers, [
-    { Name: "List-Unsubscribe", Value: `<${list.unsubscribe_url}?token=t1>` },
-    { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
-  ]);
+  const calls = [];
+  const post = async (url, init) => (calls.push({ url, init }), { status: calls.length === 1 ? 202 : 409 });
+  const send = emailServiceSender("key", "https://emit.test/api/v1/emails", post);
+  await send("Xenkloud Status <status@xenkloud.com>", m);
+  await send("Xenkloud Status <status@xenkloud.com>", m);
+  const body = JSON.parse(calls[0].init.body);
+  assert.deepEqual([body.from, body.to, body.subject], ["Xenkloud Status <status@xenkloud.com>", "ada@example.com", "Sites is down"]);
+  assert.equal(calls[0].init.headers.authorization, "Bearer key");
+  assert.equal(calls[0].init.headers["idempotency-key"], calls[1].init.headers["idempotency-key"], "the same email, the same key: the service sends it once");
+  const other = forSubscriber(c, list.subscribers[1], list.unsubscribe_url);
+  await send("x", other);
+  assert.notEqual(calls[2].init.headers["idempotency-key"], calls[0].init.headers["idempotency-key"]);
+  await assert.rejects(emailServiceSender("key", "u", async () => ({ status: 403, json: async () => ({ error: "sender_not_allowed" }) }))("x", m), /403 sender_not_allowed/);
 });
 
 test("one failed send doesn't stop the others", async () => {
