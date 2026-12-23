@@ -24,4 +24,6 @@ GitHub Pages, only when something changed. It runs outside our servers, so it st
 - To tell people what's happening, open an issue with the label `incident`: its text and your comments
   appear on the page as updates; close it when it's resolved. Only issues and comments by the repo's
   owner or members appear.
+- `feed.xml`: an Atom feed of incidents and outages (linked as "subscribe by RSS"), rebuilt with the page.
+- A component may have its own `since` in `components.json`: no history is shown from before it was checked.
 - Tests: `node --test test/status.test.mjs`

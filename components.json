@@ -27,6 +27,32 @@
       ]
     },
     {
+      "name": "XK Functions",
+      "about": "Function apps, schedules and queues",
+      "since": "2026-12-23",
+      "targets": [
+        "xk functions health"
+      ]
+    },
+    {
+      "name": "Databases",
+      "about": "Managed Postgres and its API",
+      "since": "2026-12-20",
+      "targets": [
+        "databases api health",
+        "databases.api.xenkloud.com"
+      ]
+    },
+    {
+      "name": "Monitor",
+      "about": "Uptime and heartbeat checks, and their alerts",
+      "since": "2026-12-20",
+      "targets": [
+        "monitor api health",
+        "monitor.api.xenkloud.com"
+      ]
+    },
+    {
       "name": "Email Service",
       "about": "Sending and the Email dashboard",
       "targets": [
@@ -48,6 +74,23 @@
       "targets": [
         "xenkloud.com",
         "www.xenkloud.com"
+      ]
+    },
+    {
+      "name": "MCP server",
+      "about": "mcp.xenkloud.com, for AI apps and agents",
+      "since": "2026-12-20",
+      "targets": [
+        "mcp api health",
+        "mcp.xenkloud.com"
+      ]
+    },
+    {
+      "name": "Docs",
+      "about": "docs.xenkloud.com",
+      "since": "2026-12-20",
+      "targets": [
+        "docs.xenkloud.com"
       ]
     }
   ]

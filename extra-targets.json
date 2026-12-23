@@ -13,5 +13,10 @@
     "name": "ns2.xenkloud.com",
     "server": "104.193.175.180",
     "domain": "xenkloud.com"
+  },
+  {
+    "name": "xk functions health",
+    "url": "https://api.xenkloud.com/sites/v1/functions/health",
+    "expect": "healthy"
   }
 ]
