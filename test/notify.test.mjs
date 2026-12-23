@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { changes, compose, emailServiceSender, forSubscriber, open, seal, sendAll, when } from "../notify.mjs";
+import { changes, compose, emailServiceSender, forSubscriber, open, samples, seal, sendAll, when } from "../notify.mjs";
 
 const comp = (name, status) => ({ name, about: name, status, uptime: 100, days: [] });
 const page = (o = {}) => ({ region: "Canada", since: "2026-11-26", components: [comp("Sites", "up"), comp("Databases", "up"), comp("Console", "up")], outages: [], incidents: [], ...o });
@@ -85,4 +85,8 @@ test("the list's copy is unreadable without the key, and tampering is caught", (
   const raw = Buffer.from(sealed, "base64");
   raw[raw.length - 1] ^= 1;
   assert.throws(() => open(raw.toString("base64"), key));
+});
+
+test("a test send has one of each kind of email", () => {
+  assert.deepEqual(samples().map((c) => c.subject), ["Sites and XK Functions are down", "Sites and XK Functions are working again", "Investigating: Slower deploys from GitHub"]);
 });

@@ -1,6 +1,7 @@
 {
   "since": "2026-11-26",
   "region": "Canada (Beauharnois, Quebec and Toronto, Ontario)",
+  "email_updates": true,
   "components": [
     {
       "name": "Console",

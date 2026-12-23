@@ -144,6 +144,16 @@ export function compose(events) {
   return { subject, mail: { tone, title, paragraphs, facts, button } };
 }
 
+/** One of each kind of email, made up, for a test send. */
+export function samples() {
+  const comp = (name, status) => ({ name, about: name, status, uptime: 100, days: [] });
+  const ok = { region: "Canada", since: "2026-11-26", outages: [], incidents: [], components: [comp("Sites", "up"), comp("XK Functions", "up")] };
+  const down = { ...ok, components: [comp("Sites", "down"), comp("XK Functions", "down")], outages: [{ component: "Sites", started: "2026-12-23T02:42:00Z", ended: null }, { component: "XK Functions", started: "2026-12-23T02:43:00Z", ended: null }] };
+  const back = { ...ok, outages: [{ component: "Sites", started: "2026-12-23T02:42:00Z", ended: "2026-12-23T02:56:00Z" }, { component: "XK Functions", started: "2026-12-23T02:43:00Z", ended: "2026-12-23T02:57:00Z" }] };
+  const note = { title: "Slower deploys from GitHub", state: "investigating", started: "2026-12-23T01:00:00Z", resolved: null, updates: [{ at: "2026-12-23T01:00:00Z", text: "Builds from GitHub are taking longer than usual to start. Sites that are already live are not affected." }] };
+  return [compose(changes(ok, down)), compose(changes(down, back)), compose(changes(ok, { ...ok, incidents: [note] }))];
+}
+
 /** The finished email for one subscriber, with their own unsubscribe link. */
 export function forSubscriber(composed, sub, unsubscribeBase) {
   const unsubscribeUrl = `${unsubscribeBase}?token=${encodeURIComponent(sub.token)}`;
@@ -236,6 +246,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const env = process.env;
   if (!env.STATUS_SUBSCRIBERS_URL || !env.STATUS_EXPORT_TOKEN || !env.STATUS_EMAIL_KEY || !/^[0-9a-f]{64}$/i.test(env.STATUS_LIST_KEY ?? "")) {
     console.log("email updates aren't set up: nothing to send");
+    process.exit(0);
+  }
+  // A test: the three kinds of email, to one confirmed subscriber only (TEST_TO), marked as a test.
+  if (env.TEST_TO) {
+    const list = await subscribers(env);
+    const me = list.subscribers.filter((x) => x.email.toLowerCase() === env.TEST_TO.toLowerCase());
+    if (!me.length) throw new Error("TEST_TO isn't a confirmed subscriber: subscribe and confirm on the status page first");
+    const send = emailServiceSender(env.STATUS_EMAIL_KEY);
+    for (const c of samples()) {
+      const r = await sendAll({ ...c, subject: `[Test] ${c.subject}` }, { ...list, subscribers: me }, send, env.STATUS_FROM ?? "Xenkloud Status <status@xenkloud.com>");
+      console.log(`test "${c.subject}": ${r.sent ? "sent" : "not sent"}`);
+    }
     process.exit(0);
   }
   const next = JSON.parse(readFileSync("_site/status.json", "utf8"));

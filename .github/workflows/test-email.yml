@@ -1,0 +1,27 @@
+# Sends one of each status email (outage, resolved, incident note), marked [Test], to one address. It must be
+# a confirmed subscriber: nobody else on the list gets anything.
+name: test-email
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: A confirmed subscriber's email address
+        required: true
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node notify.mjs
+        env:
+          TEST_TO: ${{ inputs.to }}
+          STATUS_SUBSCRIBERS_URL: https://monitor.api.xenkloud.com/monitor/v1/status-updates/subscribers
+          STATUS_EXPORT_TOKEN: ${{ secrets.STATUS_EXPORT_TOKEN }}
+          STATUS_LIST_KEY: ${{ secrets.STATUS_LIST_KEY }}
+          STATUS_EMAIL_KEY: ${{ secrets.STATUS_EMAIL_KEY }}
