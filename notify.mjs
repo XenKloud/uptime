@@ -159,7 +159,7 @@ export function forSubscriber(composed, sub, unsubscribeBase) {
   const unsubscribeUrl = `${unsubscribeBase}?token=${encodeURIComponent(sub.token)}`;
   const { html, text } = render({
     ...composed.mail,
-    footer: [`You're getting this because you subscribed to email updates at ${STATUS.replace(/^https:\/\//, "")}.`, "Xenkloud Inc., Canada"],
+    footer: [`You're getting this because you subscribed to email updates at ${STATUS.replace(/^https:\/\//, "")}.`, "Xenkloud Inc."],
     unsubscribeUrl,
   });
   return { to: sub.email, subject: composed.subject, html, text, unsubscribeUrl };
