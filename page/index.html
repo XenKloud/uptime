@@ -17,6 +17,7 @@
     --blue: #6f9cf0; --ok: #4cc68a; --ok-bar: #34a56e; --ok-bg: #19653f; --down-bg: #a3302a; --minor: #e0a52a; --down: #ef6b5f; --none: #2a3444; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 860px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 24px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -53,6 +54,16 @@ h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: v
 .inc p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .inc .up { border-left: 2px solid var(--line); padding-left: 12px; display: grid; gap: 2px; }
 .empty { padding: 16px 20px; color: var(--muted); margin: 0; }
+.sub { padding: 16px 20px; display: grid; gap: 10px; }
+.sub p { margin: 0; color: var(--muted); font-size: 14px; }
+.sub form { display: flex; gap: 8px; flex-wrap: wrap; }
+.sub input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.sub input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+.sub button { font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: var(--blue); border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+.sub button:disabled { opacity: .6; cursor: default; }
+.sub .said { font-size: 13px; }
+.sub .said.bad { color: var(--down); }
+.sub a { color: var(--blue); }
 footer { color: var(--faint); font-size: 13px; display: grid; gap: 4px; }
 footer a { color: var(--blue); }
 @media (max-width: 560px) { .bars i:nth-child(-n+60) { display: none; } .scale .long { display: none; } }
@@ -72,10 +83,21 @@ footer a { color: var(--blue); }
   <div id="banner" class="banner wait">Checking…</div>
   <section><h2 id="region">Services</h2><div id="components"></div></section>
   <section><h2>Incidents</h2><div id="incidents"></div></section>
+  <section>
+    <h2>Get updates</h2>
+    <div class="sub">
+      <p id="by-email" hidden>An email when a service has an outage, when we post an update, and when it's resolved. We'll ask you to confirm first, and every email has a link to stop. Or <a href="feed.xml">subscribe by RSS</a> (feed readers, Slack, Microsoft Teams).</p>
+      <p id="by-rss">Get incidents and outages as they happen: <a href="feed.xml">subscribe by RSS</a> (feed readers, Slack, Microsoft Teams).</p>
+      <form id="subscribe" hidden>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@company.com" aria-label="Email address">
+        <button type="submit">Subscribe</button>
+      </form>
+      <p class="said" id="said" aria-live="polite" hidden></p>
+    </div>
+  </section>
   <footer>
     <div>Every service is checked every 5 minutes from outside our data centre. A service counts as down after two failed checks 20 seconds apart.</div>
     <div id="since"></div>
-    <div>Get incidents and outages as they happen: <a href="feed.xml">subscribe by RSS</a> (works in feed readers, Slack and Microsoft Teams).</div>
   </footer>
 </main>
 <script>
@@ -114,8 +136,34 @@ function render(s) {
         ${i.updates.map((u) => `<div class="up"><span class="when">${when(u.at)}</span><p>${esc(u.text)}</p></div>`).join("")}
       </div>`).join("")
     : `<p class="empty">No incidents in the last 90 days.</p>`;
+  if (s.email_updates) for (const [id, show] of [["by-email", true], ["subscribe", true], ["by-rss", false]]) document.getElementById(id).hidden = !show;
   document.getElementById("since").textContent = `Uptime history starts ${day(s.since)}, or when a service was added. Days are in UTC.`;
 }
+
+// Signing up goes to our Monitor service; the emails themselves are sent from outside our servers.
+document.getElementById("subscribe").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const said = document.getElementById("said");
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    const r = await fetch("https://monitor.api.xenkloud.com/monitor/v1/status-updates/subscribe", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ email: form.email.value }),
+    });
+    const b = await r.json().catch(() => ({}));
+    said.className = r.ok ? "said" : "said bad";
+    said.textContent = b.message ?? (r.ok ? "Check your inbox to confirm." : "That didn't work. Try again in a minute.");
+    if (r.ok) form.reset();
+  } catch {
+    said.className = "said bad";
+    said.textContent = "Couldn't reach Xenkloud just now. Try again in a minute, or subscribe by RSS.";
+  }
+  said.hidden = false;
+  button.disabled = false;
+});
 
 fetch("status.json", { cache: "no-store" })
   .then((r) => r.json())

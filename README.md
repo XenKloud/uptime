@@ -27,3 +27,15 @@ GitHub Pages, only when something changed. It runs outside our servers, so it st
 - `feed.xml`: an Atom feed of incidents and outages (linked as "subscribe by RSS"), rebuilt with the page.
 - A component may have its own `since` in `components.json`: no history is shown from before it was checked.
 - Tests: `node --test test/status.test.mjs`
+
+## Email updates
+
+People subscribe on the status page; the Monitor service keeps the list (double opt-in, consent recorded,
+one-click unsubscribe). After each check, `notify.mjs` emails them what changed since the page was last
+published, through Amazon SES from here, so the emails go out even when our servers are down. An encrypted
+copy of the list sits in the Actions cache for when the Monitor service can't be reached.
+
+- Off until `vars.AWS_SES_ROLE` is set; the form shows once `components.json` has `"email_updates": true`.
+- Settings: `vars.AWS_SES_ROLE`, `vars.AWS_SES_REGION`, `secrets.STATUS_EXPORT_TOKEN` (the same as the
+  Monitor service's), `secrets.STATUS_LIST_KEY` (64 hex characters).
+- Tests: `node --test test/notify.test.mjs`

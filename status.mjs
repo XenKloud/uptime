@@ -84,7 +84,8 @@ export function buildStatus(config, issues, comments, now) {
     .filter((o) => Date.parse(o.started) > today - DAYS * DAY)
     .reverse();
 
-  return { region: config.region, since: config.since, components, outages: outagesOut, incidents };
+  // The sign-up form shows only once emails can be sent (components.json "email_updates": true).
+  return { region: config.region, since: config.since, email_updates: config.email_updates === true, components, outages: outagesOut, incidents };
 }
 
 const xml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
